@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Allenamento">
+<meta name="theme-color" content="#0a0a0f">
+<title>Allenamento</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230a0a0f'/%3E%3Ctext x='90' y='118' font-size='90' text-anchor='middle' fill='%2300e5a0'%3E%F0%9F%92%AA%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0a0a0f; --card:#15151f; --card2:#1e1e2b;
+    --accent:#00e5a0; --accent2:#ff6b6b; --amber:#ffb020;
+    --txt:#f2f2f7; --muted:#8a8a9a; --line:#2a2a3a;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg); color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    overflow-x:hidden; user-select:none; -webkit-user-select:none;
+  }
+  .wrap{max-width:520px;margin:0 auto;padding:14px 16px 90px}
+  h1{font-size:22px;font-weight:800;letter-spacing:-.5px;margin:6px 0 2px}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;margin-bottom:16px}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:700;margin-bottom:14px}
+
+  /* Cronometro */
+  .time{font-variant-numeric:tabular-nums;font-weight:800;letter-spacing:-1px;text-align:center;font-size:56px;margin:4px 0 18px}
+  .time .ms{font-size:28px;color:var(--muted)}
+  .btnrow{display:flex;gap:10px}
+  .btn{flex:1;border:none;border-radius:16px;padding:16px;font-size:17px;font-weight:700;color:var(--bg);background:var(--accent);transition:transform .05s;cursor:pointer}
+  .btn:active{transform:scale(.96)}
+  .btn.ghost{background:var(--card2);color:var(--txt);border:1px solid var(--line)}
+  .btn.red{background:var(--accent2)}
+  .btn.amber{background:var(--amber)}
+
+  /* Conta rep */
+  .counter{text-align:center}
+  .repnum{font-size:96px;font-weight:900;line-height:1;letter-spacing:-3px;color:var(--accent)}
+  .tap{width:100%;border:none;border-radius:24px;padding:34px;font-size:24px;font-weight:800;color:var(--bg);background:linear-gradient(135deg,#00e5a0,#00c48c);margin:16px 0 12px;transition:transform .06s;cursor:pointer}
+  .tap:active{transform:scale(.97)}
+  .mini{display:flex;gap:10px}
+  .mini .btn{padding:13px;font-size:15px}
+
+  /* Serie */
+  .setinfo{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+  .setinfo .big{font-size:34px;font-weight:900}
+  .setinfo .lbl{color:var(--muted);font-size:13px}
+  .rest{text-align:center;font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--amber);margin:8px 0}
+  .rest.hidden{display:none}
+  .field{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
+  .field label{font-size:15px;color:var(--muted)}
+  .stepper{display:flex;align-items:center;gap:14px}
+  .stepper button{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--txt);font-size:22px;font-weight:700;cursor:pointer}
+  .stepper button:active{transform:scale(.9)}
+  .stepper span{min-width:52px;text-align:center;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+
+  /* Storico */
+  .hist{list-style:none}
+  .hist li{display:flex;justify-content:space-between;padding:11px 0;border-top:1px solid var(--line);font-size:14px}
+  .hist li:first-child{border-top:none}
+  .hist .when{color:var(--muted)}
+  .empty{color:var(--muted);font-size:14px;text-align:center;padding:14px 0}
+  .clear{background:none;border:none;color:var(--accent2);font-size:13px;font-weight:700;cursor:pointer}
+  .savebar{display:flex;gap:10px;margin-top:6px}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:var(--accent);color:var(--bg);padding:12px 20px;border-radius:14px;font-weight:700;opacity:0;transition:.25s;z-index:50}
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>💪 Allenamento</h1>
+  <div class="sub">Cronometro · conta ripetizioni · serie</div>
+
+  <!-- CRONOMETRO -->
+  <div class="card">
+    <h2>Cronometro</h2>
+    <div class="time" id="clock">00:00<span class="ms">.00</span></div>
+    <div class="btnrow">
+      <button class="btn" id="swToggle">Avvia</button>
+      <button class="btn ghost" id="swReset">Azzera</button>
+    </div>
+  </div>
+
+  <!-- CONTA REP -->
+  <div class="card counter">
+    <h2>Ripetizioni</h2>
+    <div class="repnum" id="repNum">0</div>
+    <button class="tap" id="tap">TOCCA per +1</button>
+    <div class="mini">
+      <button class="btn ghost" id="repMinus">−1</button>
+      <button class="btn ghost" id="repReset">Azzera</button>
+    </div>
+  </div>
+
+  <!-- SERIE / RIPOSO -->
+  <div class="card">
+    <h2>Serie &amp; Riposo</h2>
+    <div class="setinfo">
+      <div><span class="big" id="setDone">0</span><span class="lbl"> / <span id="setGoal">4</span> serie</span></div>
+      <div class="lbl" id="restLabel">Riposo: <span id="restVal">60</span>s</div>
+    </div>
+    <div class="rest hidden" id="restTimer">60</div>
+    <div class="btnrow">
+      <button class="btn amber" id="doneSet">Serie completata</button>
+      <button class="btn ghost" id="setReset">Reset serie</button>
+    </div>
+    <div class="field">
+      <label>Serie obiettivo</label>
+      <div class="stepper"><button data-t="goal" data-d="-1">−</button><span id="goalDisp">4</span><button data-t="goal" data-d="1">+</button></div>
+    </div>
+    <div class="field">
+      <label>Riposo (secondi)</label>
+      <div class="stepper"><button data-t="rest" data-d="-15">−</button><span id="restDisp">60</span><button data-t="rest" data-d="15">+</button></div>
+    </div>
+  </div>
+
+  <!-- SALVA + STORICO -->
+  <div class="card">
+    <h2>Storico</h2>
+    <div class="savebar">
+      <button class="btn" id="saveBtn">Salva sessione corrente</button>
+    </div>
+    <ul class="hist" id="hist"><li class="empty">Nessuna sessione salvata</li></ul>
+    <div style="text-align:right;margin-top:6px"><button class="clear" id="clearHist">Cancella storico</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const buzz = ms => { if(navigator.vibrate) navigator.vibrate(ms); };
+  const toast = msg => { const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),1600); };
+
+  /* ---- Persistenza (localStorage se disponibile) ---- */
+  const store = {
+    get(k,def){ try{ const v=localStorage.getItem(k); return v===null?def:JSON.parse(v);}catch(e){return def;} },
+    set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+  };
+
+  /* ---------- CRONOMETRO ---------- */
+  let swRunning=false, swStart=0, swElapsed=0, swRAF=null;
+  function fmt(ms){
+    const cs=Math.floor(ms/10)%100;
+    const s=Math.floor(ms/1000)%60;
+    const m=Math.floor(ms/60000);
+    const p=n=>String(n).padStart(2,'0');
+    return `${p(m)}:${p(s)}<span class="ms">.${p(cs)}</span>`;
+  }
+  function renderClock(){ $('clock').innerHTML = fmt(swElapsed + (swRunning?performance.now()-swStart:0)); }
+  function tick(){ renderClock(); if(swRunning) swRAF=requestAnimationFrame(tick); }
+  $('swToggle').onclick=()=>{
+    if(swRunning){ swElapsed+=performance.now()-swStart; swRunning=false; cancelAnimationFrame(swRAF); $('swToggle').textContent='Riprendi'; $('swToggle').classList.add('ghost'); releaseWake(); }
+    else{ swStart=performance.now(); swRunning=true; $('swToggle').textContent='Pausa'; $('swToggle').classList.remove('ghost'); tick(); requestWake(); }
+    buzz(15);
+  };
+  $('swReset').onclick=()=>{ swRunning=false; cancelAnimationFrame(swRAF); swElapsed=0; renderClock(); $('swToggle').textContent='Avvia'; $('swToggle').classList.remove('ghost'); buzz(15); };
+  renderClock();
+
+  /* ---------- CONTA REP ---------- */
+  let reps=0;
+  const setReps=n=>{ reps=Math.max(0,n); $('repNum').textContent=reps; };
+  $('tap').onclick=()=>{ setReps(reps+1); buzz(20); };
+  $('repMinus').onclick=()=>{ setReps(reps-1); buzz(15); };
+  $('repReset').onclick=()=>{ setReps(0); buzz(15); };
+
+  /* ---------- SERIE / RIPOSO ---------- */
+  let goal=store.get('goal',4), restSec=store.get('rest',60), setsDone=0;
+  let restLeft=0, restInt=null;
+  function syncSetUI(){ $('setGoal').textContent=goal; $('goalDisp').textContent=goal; $('setDone').textContent=setsDone; $('restVal').textContent=restSec; $('restDisp').textContent=restSec; }
+  syncSetUI();
+
+  document.querySelectorAll('.stepper button').forEach(b=>{
+    b.onclick=()=>{
+      const t=b.dataset.t, d=parseInt(b.dataset.d,10);
+      if(t==='goal') goal=Math.max(1,goal+d);
+      if(t==='rest') restSec=Math.max(0,restSec+d);
+      store.set('goal',goal); store.set('rest',restSec); syncSetUI(); buzz(12);
+    };
+  });
+
+  function startRest(){
+    if(restSec<=0) return;
+    restLeft=restSec;
+    const el=$('restTimer'); el.classList.remove('hidden'); el.textContent=restLeft;
+    requestWake();
+    clearInterval(restInt);
+    restInt=setInterval(()=>{
+      restLeft--;
+      if(restLeft<=0){ clearInterval(restInt); el.classList.add('hidden'); buzz([120,60,120]); toast('Riposo finito 💥'); releaseWake(); }
+      else{ el.textContent=restLeft; if(restLeft<=3) buzz(40); }
+    },1000);
+  }
+  $('doneSet').onclick=()=>{
+    setsDone++; syncSetUI(); buzz(30);
+    if(setsDone>=goal){ toast('Allenamento completato! 🎉'); buzz([100,50,100,50,200]); }
+    else startRest();
+  };
+  $('setReset').onclick=()=>{ setsDone=0; clearInterval(restInt); $('restTimer').classList.add('hidden'); syncSetUI(); buzz(15); };
+
+  /* ---------- STORICO ---------- */
+  let hist=store.get('hist',[]);
+  function renderHist(){
+    const ul=$('hist');
+    if(!hist.length){ ul.innerHTML='<li class="empty">Nessuna sessione salvata</li>'; return; }
+    ul.innerHTML=hist.map(h=>`<li><span>${h.reps} rep · ${h.sets} serie · ${h.time}</span><span class="when">${h.when}</span></li>`).join('');
+  }
+  renderHist();
+  $('saveBtn').onclick=()=>{
+    const timeStr=$('clock').textContent.replace(/\s+/g,'');
+    const now=new Date();
+    const when=now.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'})+' '+now.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+    hist.unshift({reps, sets:setsDone, time:timeStr, when});
+    hist=hist.slice(0,30); store.set('hist',hist); renderHist(); buzz(25); toast('Sessione salvata ✅');
+  };
+  $('clearHist').onclick=()=>{ hist=[]; store.set('hist',hist); renderHist(); buzz(15); };
+
+  /* ---------- Wake Lock (schermo acceso) ---------- */
+  let wakeLock=null;
+  async function requestWake(){ try{ if('wakeLock' in navigator && !wakeLock) wakeLock=await navigator.wakeLock.request('screen'); }catch(e){} }
+  function releaseWake(){ try{ if(wakeLock && !swRunning && restLeft<=0){ wakeLock.release(); wakeLock=null; } }catch(e){} }
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && (swRunning||restLeft>0)) requestWake(); });
+})();
+</script>
+</body>
+</html>
